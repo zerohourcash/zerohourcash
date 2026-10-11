@@ -38,6 +38,8 @@
 #include <utility>
 #include <vector>
 #include <algorithm>
+#include <chrono>
+#include <univalue.h>
 
 namespace interfaces {
 namespace {
@@ -507,6 +509,68 @@ public:
         num_blocks = locked_chain->getHeight().get_value_or(-1);
         return true;
     }
+    bool tryGetBalanceDiagnostics(UniValue& report, const std::string& address) override
+    {
+        auto locked_chain = m_wallet->chain().lock(true);
+        if (!locked_chain) return false;
+        TRY_LOCK(m_wallet->cs_wallet, locked_wallet);
+        if (!locked_wallet) return false;
+        report = UniValue(UniValue::VOBJ);
+        const int height = locked_chain->getHeight().get_value_or(-1);
+        report.pushKV("height", height);
+        if (height >= 0) report.pushKV("blockHash", locked_chain->getBlockHash(height).GetHex());
+        report.pushKV("walletLastProcessedBlock", m_wallet->GetLastProcessedBlock().GetHex());
+        report.pushKV("rescanning", m_wallet->IsScanning());
+        report.pushKV("unit", "satoshi");
+        const auto balances = getBalances();
+        report.pushKV("confirmed", std::to_string(balances.balance));
+        report.pushKV("unconfirmed", std::to_string(balances.unconfirmed_balance));
+        report.pushKV("immature", std::to_string(balances.immature_balance));
+        report.pushKV("staking", std::to_string(balances.stake));
+        report.pushKV("watchOnly", std::to_string(balances.watch_only_balance));
+        report.pushKV("watchOnlyUnconfirmed", std::to_string(balances.unconfirmed_watch_only_balance));
+        report.pushKV("watchOnlyImmature", std::to_string(balances.immature_watch_only_balance));
+        report.pushKV("watchOnlyStaking", std::to_string(balances.watch_only_stake));
+        report.pushKV("scope", "whole_selected_wallet");
+        report.pushKV("status", "ok");
+        UniValue outputs(UniValue::VARR);
+        CAmount selectedSum = 0;
+        size_t matched = 0;
+        bool partial = false;
+        const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(2);
+        // Only the explicitly entered address is disclosed; aggregate balances remain wallet-wide.
+        if (!address.empty()) for (const auto& entry : m_wallet->mapWallet) {
+            if (std::chrono::steady_clock::now() >= deadline) { partial = true; break; }
+            const auto& tx = entry.second;
+            const int depth = tx.GetDepthInMainChain(*locked_chain);
+            if (depth < 0) continue;
+            for (size_t n = 0; n < tx.tx->vout.size(); ++n) {
+                CTxDestination destination;
+                const auto& output = tx.tx->vout[n];
+                const auto mine = m_wallet->IsMine(output);
+                if (mine == ISMINE_NO || !ExtractDestination(output.scriptPubKey, destination) ||
+                    EncodeDestination(destination) != address || m_wallet->IsSpent(*locked_chain, tx.GetHash(), n)) continue;
+                ++matched; selectedSum += output.nValue;
+                if (outputs.size() >= 100) continue;
+                UniValue item(UniValue::VOBJ);
+                item.pushKV("txid", tx.GetHash().GetHex()); item.pushKV("vout", int(n));
+                item.pushKV("valueSat", std::to_string(output.nValue));
+                item.pushKV("confirmations", depth);
+                item.pushKV("coinbase", tx.IsCoinBase()); item.pushKV("coinstake", tx.IsCoinStake());
+                item.pushKV("blocksToMaturity", tx.GetBlocksToMaturity(*locked_chain));
+                item.pushKV("locked", m_wallet->IsLockedCoin(tx.GetHash(), n));
+                item.pushKV("watchOnly", bool(mine & ISMINE_WATCH_ONLY));
+                outputs.push_back(item);
+            }
+        }
+        report.pushKV("addressOutputs", outputs);
+        report.pushKV("addressUnspentIncludingImmatureSat", std::to_string(selectedSum));
+        report.pushKV("addressOutputsMatched", int64_t(matched));
+        report.pushKV("addressScanIncomplete", partial);
+        report.pushKV("addressOutputListTruncated", matched > outputs.size());
+        report.pushKV("addressScanPerformed", !address.empty());
+        return true;
+    }
     CAmount getBalance() override { return m_wallet->GetBalance(); }
     CAmount getAvailableBalance(const CCoinControl& coin_control) override
     {
@@ -651,7 +715,7 @@ public:
         for (const auto& output : outputs) {
             result.emplace_back();
             auto it = m_wallet->mapWallet.find(output.hash);
-            if (it != m_wallet->mapWallet.end()) {
+            if (it != m_wallet->mapWallet.end() && output.n < it->second.tx->vout.size()) {
                 int depth = it->second.GetDepthInMainChain(*locked_chain);
                 if (depth >= 0) {
                     result.back() = MakeWalletTxOut(*locked_chain, *m_wallet, it->second, output.n, depth);

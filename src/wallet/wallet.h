@@ -893,6 +893,7 @@ public:
     void AbortRescan() { fAbortRescan = true; }
     bool IsAbortingRescan() { return fAbortRescan; }
     bool IsScanning() { return fScanningWallet; }
+    uint256 GetLastProcessedBlock() const EXCLUSIVE_LOCKS_REQUIRED(cs_wallet) { return m_last_block_processed; }
 
     /**
      * keystore implementation

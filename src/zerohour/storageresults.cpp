@@ -1,11 +1,18 @@
 #include <zerohour/storageresults.h>
 #include <util/convert.h>
+#include <stdexcept>
 
 StorageResults::StorageResults(std::string const& _path){
 	path = _path + "/resultsDB";
     options.create_if_missing = true;
     leveldb::Status status = leveldb::DB::Open(options, path, &db);
-    assert(status.ok());
+    if (!status.ok()) {
+        // Preserve the database. A lock, permissions error, or corruption must be
+        // reported through the ordinary startup error handler, not an assertion.
+        const std::string message = "Cannot open EVM results database " + path + ": " + status.ToString();
+        LogPrintf("%s\n", message);
+        throw std::runtime_error(message);
+    }
     LogPrintf("Opened LevelDB successfully\n");
     if (gArgs.GetBoolArg("-zhcstateforcecompact", false)) {
         LogPrintf("Starting EVM results database compaction of %s\n", path);

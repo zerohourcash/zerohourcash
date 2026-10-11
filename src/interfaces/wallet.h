@@ -25,6 +25,7 @@ class CCoinControl;
 class CFeeRate;
 class CKey;
 class CWallet;
+class UniValue;
 enum class FeeReason;
 enum class OutputType;
 struct CRecipient;
@@ -196,6 +197,9 @@ public:
 
     //! Get balances if possible without blocking.
     virtual bool tryGetBalances(WalletBalances& balances, int& num_blocks) = 0;
+
+    //! Explicit user-requested public diagnostics. No labels, paths, keys or scripts.
+    virtual bool tryGetBalanceDiagnostics(UniValue& report, const std::string& address) { return false; }
 
     //! Get balance.
     virtual CAmount getBalance() = 0;

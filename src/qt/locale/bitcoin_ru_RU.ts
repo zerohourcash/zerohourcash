@@ -285,6 +285,9 @@
 </context>
 <context>
     <name>BitcoinGUI</name>
+    <message><source>Send diagnostic data</source><translation>Отправить диагностические данные</translation></message>
+    <message><source>Reinstall blockchain data</source><translation>Переустановить данные блокчейна</translation></message>
+    <message><source>Fast transfers during synchronization</source><translation>Быстрые переводы во время синхронизации</translation></message>
     <message>
         <source>Restore</source>
         <translation>Восстановить</translation>
@@ -2075,6 +2078,13 @@
         <source>Error decoding parameter %1 %2.</source>
         <translation>Ошибка декодирования параметра %1 %2.</translation>
     </message>
+    <message><source>Blockchain data maintenance</source><translation>Обслуживание данных блокчейна</translation></message>
+    <message><source>Preparing blockchain data. Please wait…</source><translation>Подготовка данных блокчейна. Пожалуйста, подождите…</translation></message>
+    <message><source>Blockchain data</source><translation>Данные блокчейна</translation></message>
+    <message><source>Reinstallation is available for the main network with the standard blocks directory.</source><translation>Переустановка доступна в основной сети со стандартным каталогом блоков.</translation></message>
+    <message><source>Cannot recover the previous blockchain data. The node will not open a partial database.</source><translation>Не удалось восстановить предыдущие данные блокчейна. Нода не будет открывать неполную базу.</translation></message>
+    <message><source>Restart</source><translation>Перезапуск</translation></message>
+    <message><source>Could not restart automatically. Start the node again to continue blockchain data installation.</source><translation>Не удалось перезапуститься автоматически. Запустите ноду повторно для продолжения установки данных блокчейна.</translation></message>
 </context>
 <context>
     <name>QRImageWidget</name>

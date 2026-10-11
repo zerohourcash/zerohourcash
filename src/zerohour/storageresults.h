@@ -66,7 +66,7 @@ private:
 
 	std::string path;
 
-    leveldb::DB* db;
+    leveldb::DB* db = nullptr;
 
     leveldb::Options options;
 

@@ -3,6 +3,7 @@
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
 #include <qt/walletcontroller.h>
+#include <qt/fastaccess.h>
 
 #include <interfaces/handler.h>
 #include <interfaces/node.h>
@@ -131,6 +132,7 @@ void WalletController::addWallet(WalletModel* wallet_model)
 {
     // Take ownership of the wallet model and register it.
     wallet_model->setParent(this);
+    RestoreFastAccessReservations(wallet_model);
     Q_EMIT walletAdded(wallet_model);
 }
 

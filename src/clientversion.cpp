@@ -17,7 +17,11 @@ const std::string CLIENT_NAME("Evolution");
 /**
  * Client version number
  */
+#if defined(_WIN32) && defined(ENABLE_EMBEDDED_ZHP2P)
+#define CLIENT_VERSION_SUFFIX "-windows-experimental-r2-20261011"
+#else
 #define CLIENT_VERSION_SUFFIX ""
+#endif
 
 
 /**

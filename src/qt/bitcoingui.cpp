@@ -22,9 +22,12 @@
 #include <qt/navigationbar.h>
 #include <qt/titlebar.h>
 #include <qt/zerohourversionchecker.h>
+#include <qt/bootstrapwizard.h>
 
 #ifdef ENABLE_WALLET
 #include <qt/walletcontroller.h>
+#include <qt/balancediagnostics.h>
+#include <qt/fastaccess.h>
 #include <qt/walletframe.h>
 #include <qt/walletmodel.h>
 #include <qt/walletview.h>
@@ -608,6 +611,25 @@ void BitcoinGUI::createMenuBar()
 
     QMenu *help = appMenuBar->addMenu(tr("&Help"));
     help->addAction(showHelpMessageAction);
+#ifdef Q_OS_WIN
+    auto reinstallAction = help->addAction(tr("Reinstall blockchain data"));
+    connect(reinstallAction, &QAction::triggered, this, [this] {
+        if (RequestBlockchainDataReinstall(this)) {
+            qApp->setProperty("zhcRestartForBootstrap", true);
+            qApp->quit();
+        }
+    });
+#endif
+#ifdef ENABLE_WALLET
+    auto fastAccessAction = help->addAction(tr("Fast transfers during synchronization"));
+    connect(fastAccessAction, &QAction::triggered, this, [this] {
+        ShowFastAccess(this, walletFrame ? walletFrame->currentWalletModel() : nullptr);
+    });
+    auto diagnosticsAction = help->addAction(tr("Send diagnostic data"));
+    connect(diagnosticsAction, &QAction::triggered, this, [this] {
+        ShowBalanceDiagnostics(this, clientModel, walletFrame ? walletFrame->currentWalletModel() : nullptr);
+    });
+#endif
     help->addSeparator();
     help->addAction(aboutAction);
     help->addAction(aboutQtAction);

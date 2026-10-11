@@ -166,6 +166,15 @@ BITCOIN_QT_H = \
   qt/bantablemodel.h \
   qt/bitcoinaddressvalidator.h \
   qt/bitcoinamountfield.h \
+  qt/balancediagnosticspolicy.h \
+  qt/bootstrapwizard.h \
+  qt/bootstrapreinstallpolicy.h \
+  qt/fastaccess.h \
+  qt/fastaccesspolicy.h \
+  qt/fastaccessnetwork.h \
+  qt/fastaccesstransactionpolicy.h \
+  qt/bootstrap_payload_hash.h \
+  qt/balancediagnostics.h \
   qt/okdefipage.h \
   qt/okdefiprofile.h \
   qt/nodewatchdog.h \
@@ -330,6 +339,9 @@ RES_ICONS = \
 
 BITCOIN_QT_BASE_CPP = \
   qt/bantablemodel.cpp \
+  qt/bootstrapwizard.cpp \
+  qt/fastaccess.cpp \
+  qt/balancediagnostics.cpp \
   qt/okdefipage.cpp \
   qt/nodewatchdog.cpp \
   qt/nodeerrorreporter.cpp \

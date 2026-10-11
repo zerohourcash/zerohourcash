@@ -7,6 +7,7 @@
 #endif
 
 #include <qt/bitcoin.h>
+#include <qt/bootstrapwizard.h>
 #include <qt/nodeerrorreporter.h>
 #include <qt/nodewatchdog.h>
 #include <QStandardPaths>
@@ -374,6 +375,14 @@ void BitcoinApplication::initializeResult(bool success)
     returnValue = success ? EXIT_SUCCESS : EXIT_FAILURE;
     if(success)
     {
+        // A completed wallet rescan is part of successful core initialization.
+        // A failed acknowledgement leaves the recovery journal and old data intact.
+        bool walletScanCompleted = false;
+#ifdef ENABLE_WALLET
+        walletScanCompleted = !m_node.getWallets().empty();
+#endif
+        if (!FinalizeBlockchainDataInstallation(walletScanCompleted))
+            qWarning() << "Blockchain data installation acknowledgement failed; recovery data retained.";
         // Log this only after AppInitMain finishes, as then logging setup is guaranteed complete
         qWarning() << "Platform customization:" << platformStyle->getName();
 #ifdef ENABLE_WALLET
@@ -407,6 +416,12 @@ void BitcoinApplication::initializeResult(bool success)
                 window->showMinimized();
             }
             Q_EMIT windowShown(window);
+            const QString bootstrapNotice = property("zhcBootstrapFallbackReason").toString();
+            if (!bootstrapNotice.isEmpty()) {
+                window->message(QObject::tr("Blockchain data"), bootstrapNotice,
+                    CClientUIInterface::ICON_WARNING);
+                setProperty("zhcBootstrapFallbackReason", QVariant());
+            }
         };
         if (splashRemaining > 0) QTimer::singleShot(splashRemaining, this, showReadyWindow);
         else showReadyWindow();
@@ -656,6 +671,8 @@ int GuiMain(int argc, char* argv[])
     app.createPaymentServer();
 #endif
 
+    if (!RunFirstStartBootstrap()) return EXIT_SUCCESS;
+
     /// 9. Main GUI initialization
     // Install global event filter that makes sure that long tooltips can be word-wrapped
     app.installEventFilter(new GUIUtil::ToolTipToRichTextFilter(TOOLTIP_WRAP_THRESHOLD, &app));
@@ -713,6 +730,17 @@ int GuiMain(int argc, char* argv[])
         app.handleRunawayException(QString::fromStdString(node->getWarnings("gui")));
     }
     watchdog.finish();
+#ifdef Q_OS_WIN
+    if (rv == EXIT_SUCCESS && app.property("zhcRestartForBootstrap").toBool()) {
+        // The second event loop above finished only after core shutdown and wallet flush.
+        UnlockDataDirectory();
+        if (!QProcess::startDetached(QCoreApplication::applicationFilePath(), app.arguments().mid(1))) {
+            QMessageBox::warning(nullptr, QObject::tr("Restart"),
+                QObject::tr("Could not restart automatically. Start the node again to continue blockchain data installation."));
+        }
+        return rv;
+    }
+#endif
     app.restoreWallet();
     return rv;
 }
