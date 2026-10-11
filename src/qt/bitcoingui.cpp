@@ -307,6 +307,8 @@ void BitcoinGUI::createActions()
     createContractAction = new QAction(tr("Create"), this);
     sendToContractAction = new QAction(tr("Send To"), this);
     callContractAction = new QAction(tr("Call"), this);
+    defiAction = new QAction(tr("DeFi"), this);
+    connect(defiAction, &QAction::triggered, this, &BitcoinGUI::gotoDefiPage);
 
     historyAction = new QAction(platformStyle->MultiStatesIcon(":/icons/history"), tr("&Transactions"), this);//ZHC_LINE
     historyAction->setStatusTip(tr("Browse transaction history"));
@@ -631,6 +633,7 @@ void BitcoinGUI::createToolBars()
         contractActions.append(createContractAction);
         contractActions.append(sendToContractAction);
         contractActions.append(callContractAction);
+        contractActions.append(defiAction);
         appNavigationBar->mapGroup(smartContractAction, contractActions);
         QList<QAction*> tokenActions;
         tokenActions.append(sendTokenAction);
@@ -1781,3 +1784,5 @@ void UnitDisplayStatusBarControl::onMenuSelection(QAction* action)
         optionsModel->setDisplayUnit(action->data());
     }
 }
+
+void BitcoinGUI::gotoDefiPage() { showNormalIfMinimized(); if(walletFrame) walletFrame->gotoDefiPage(); }

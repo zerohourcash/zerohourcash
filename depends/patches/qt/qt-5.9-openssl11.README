@@ -1,0 +1,8 @@
+OpenSSL 1.1 support backported from Qt 5.10 by Fedora maintainers.
+Source: https://src.fedoraproject.org/rpms/qt5-qtbase/raw/f27/f/qt5-qtbase-5.9.1-openssl11.patch
+Discussion: https://lists.qt-project.org/pipermail/development/2018-November/034364.html
+
+Local adaptations: paths prefixed with qtbase/ for depends, and Qt 5.9.7's
+additional config.tests/openssl version ceiling updated for OpenSSL 1.1.
+The Windows configure test also links SSL_CTX_new/TLS_method/SSL_CTX_free.
+Applied only to Windows builds, whose existing OpenSSL dependency is 1.1.1w.

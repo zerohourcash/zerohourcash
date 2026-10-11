@@ -161,6 +161,7 @@ private:
     QAction* createContractAction = nullptr;
     QAction* sendToContractAction = nullptr;
     QAction* callContractAction = nullptr;
+    QAction* defiAction = nullptr;
     QAction* ZRCTokenAction = nullptr;
     QAction* sendTokenAction = nullptr;
     QAction* receiveTokenAction = nullptr;
@@ -298,6 +299,7 @@ public Q_SLOTS:
     void gotoSendToContractPage();
     /** Switch to call contract page */
     void gotoCallContractPage();
+    void gotoDefiPage();
     /** Switch to Send Token page */
     void gotoSendTokenPage();
     /** Switch to Receive Token page */

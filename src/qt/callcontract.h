@@ -29,6 +29,7 @@ public:
     bool isValidContractAddress();
     bool isValidInterfaceABI();
     bool isDataValid();
+    void setContractProfile(const QString& address, const QString& abi);
     void setContractAddress(const QString &address);
 
 Q_SIGNALS:

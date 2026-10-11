@@ -3,6 +3,7 @@
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
 #include <qt/walletview.h>
+#include <qt/okdefipage.h>
 #include <qt/incomingtransactionsound.h>
 #include <qt/transactionrecord.h>
 
@@ -72,6 +73,7 @@ WalletView::WalletView(const PlatformStyle *_platformStyle, QWidget *parent):
     createContractPage = new CreateContract(platformStyle);
     sendToContractPage = new SendToContract(platformStyle);
     callContractPage = new CallContract(platformStyle);
+    defiPage = new OkDefiPage(platformStyle);
 
     ZRCTokenPage = new ZRCToken(platformStyle);
 
@@ -82,6 +84,7 @@ WalletView::WalletView(const PlatformStyle *_platformStyle, QWidget *parent):
     addWidget(createContractPage);
     addWidget(sendToContractPage);
     addWidget(callContractPage);
+    addWidget(defiPage);
     addWidget(ZRCTokenPage);
 
     connect(overviewPage, &OverviewPage::outOfSyncWarningClicked, this, &WalletView::requestedSyncWarningInfo);
@@ -143,6 +146,7 @@ void WalletView::setClientModel(ClientModel *_clientModel)
     createContractPage->setClientModel(_clientModel);
     sendToContractPage->setClientModel(_clientModel);
     callContractPage->setClientModel(_clientModel);
+    defiPage->setClientModel(_clientModel);
     ZRCTokenPage->setClientModel(_clientModel);
 }
 
@@ -158,6 +162,7 @@ void WalletView::setWalletModel(WalletModel *_walletModel)
     createContractPage->setModel(_walletModel);
     sendToContractPage->setModel(_walletModel);
     callContractPage->setModel(_walletModel);
+    defiPage->setModel(_walletModel);
     ZRCTokenPage->setModel(_walletModel);
     usedReceivingAddressesPage->setModel(_walletModel ? _walletModel->getAddressTableModel() : nullptr);
     usedSendingAddressesPage->setModel(_walletModel ? _walletModel->getAddressTableModel() : nullptr);
@@ -465,3 +470,5 @@ void WalletView::requestedSyncWarningInfo()
 {
     Q_EMIT outOfSyncWarningClicked();
 }
+
+void WalletView::gotoDefiPage() { setCurrentWidget(defiPage); }

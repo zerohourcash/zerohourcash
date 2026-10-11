@@ -1,0 +1,13 @@
+# Qt node error reports
+
+The Qt application queues reports for core error message-box events and caught fatal exceptions. Reports are sent by the node itself to `https://wallet.zeroscan.st/feedback`, independently of ZHC Installer.
+
+Payload: build version, OS family/version, CPU architecture/thread count, UTC time, report UUID, error stage and an allowlisted error classification. The original message, logs, wallet data, addresses, credentials, hostname and filesystem paths are not included. Unknown errors are classified as `unclassified_error`.
+
+The persistent outbox is `node-diagnostics` under Qt's per-user application data location. Writes are atomic; up to 20 reports are retained. Identical classifications are deduplicated within the reporter lifetime. Transmission runs on startup and every 60 seconds, with a 5-second timeout. Only a successful HTTPS 2xx response removes a report. Certificate errors and redirects are not bypassed. `-errorreports=0` disables sending; local diagnostic records remain available.
+
+Scope: Qt application only, after configuration and network selection. A detached child of the same executable monitors process liveness and a GUI-thread heartbeat. It reports unexpected exits (including assertions and forced termination, without pretending to distinguish them), GUI unresponsiveness after 60 seconds, and recovery. Monitoring gaps over 15 seconds restart the grace interval to reduce false alarms after sleep. A clean marker is written only after the shutdown loops. Windows process exit codes are included when available. Daemon-only `zerohourd`, failures before watchdog startup, system power loss, and core-worker deadlocks while the GUI remains responsive are not covered.
+
+On Windows, GUI hangs additionally launch a bounded separate DbgHelp helper using the system DLL to save a local MiniDumpNormal (thread stacks and limited process memory). Up to three dump files are kept; the helper is terminated after 15 seconds if necessary, never the node. These files can contain sensitive memory and are NEVER uploaded. They require symbol files matching the exact Windows build for useful analysis. Dump creation is best effort and remains unverified on Windows. Unexpected exits cannot be retrospectively dumped by this helper. A report indicates symptoms and native status, not a proven root cause. A fatal exception report is saved before the fatal dialog; if the process exits before upload, the next launch retries.
+
+Validation (2026-10-11): standalone Qt outbox/privacy test; compilation of `bitcoin.cpp` and `nodeerrorreporter.cpp` with the existing macOS Qt toolchain. Windows compilation/runtime verification is still required. No release has been published.

@@ -8,6 +8,11 @@
 #endif
 
 #include <init.h>
+#ifdef ENABLE_EMBEDDED_ZHP2P
+// Optional c-archive transport; no separate service process is launched.
+extern "C" int ZHProxyStart(const char*, int, const char*);
+extern "C" void ZHProxyStop();
+#endif
 
 #include <addrman.h>
 #include <amount.h>
@@ -223,6 +228,9 @@ void Shutdown(InitInterfaces& interfaces)
     // Because these depend on each-other, we make sure that neither can be
     // using the other before destroying them.
     if (peerLogic) UnregisterValidationInterface(peerLogic.get());
+#ifdef ENABLE_EMBEDDED_ZHP2P
+    ZHProxyStop();
+#endif
     if (g_connman) g_connman->Stop();
     if (g_txindex) g_txindex->Stop();
 
@@ -423,6 +431,7 @@ void SetupServerArgs()
     gArgs.AddArg("-bantime=<n>", strprintf("Number of seconds to keep misbehaving peers from reconnecting (default: %u)", DEFAULT_MISBEHAVING_BANTIME), false, OptionsCategory::CONNECTION);
     gArgs.AddArg("-bind=<addr>", "Bind to given address and always listen on it. Use [host]:port notation for IPv6", false, OptionsCategory::CONNECTION);
     gArgs.AddArg("-connect=<ip>", "Connect only to the specified node; -noconnect disables automatic connections (the rules for this peer are the same as for -addnode). This option can be specified multiple times to connect to multiple nodes.", false, OptionsCategory::CONNECTION);
+    gArgs.AddArg("-embeddedp2pconfig=<file>", "Experimental in-process ZHP2P transport configuration (regtest only; requires an embedded-enabled build)", false, OptionsCategory::CONNECTION);
     gArgs.AddArg("-discover", "Discover own IP addresses (default: 1 when listening and no -externalip or -proxy)", false, OptionsCategory::CONNECTION);
     gArgs.AddArg("-dns", strprintf("Allow DNS lookups for -addnode, -seednode and -connect (default: %u)", DEFAULT_NAME_LOOKUP), false, OptionsCategory::CONNECTION);
     gArgs.AddArg("-dnsseed", "Query for peer addresses via DNS lookup, if low on addresses (default: 1 unless -connect used)", false, OptionsCategory::CONNECTION);
@@ -1977,6 +1986,26 @@ bool AppInitMain(InitInterfaces& interfaces)
         if (connect.size() != 1 || connect[0] != "0") {
             connOptions.m_specified_outgoing = connect;
         }
+    }
+    // Keep experimental loopback peer identity out of production networks.
+    int embeddedProxyPort = 0;
+    if (gArgs.IsArgSet("-embeddedp2pconfig")) {
+#ifndef ENABLE_EMBEDDED_ZHP2P
+        return InitError("This build does not include the embedded ZHP2P transport.");
+#else
+        if (Params().NetworkIDString() != CBaseChainParams::REGTEST)
+            return InitError("Embedded ZHP2P is currently restricted to regtest.");
+        if (gArgs.IsArgSet("-whitelist") || gArgs.IsArgSet("-whitebind") ||
+            gArgs.IsArgSet("-proxy") || gArgs.IsArgSet("-connect") || !fListen)
+            return InitError("Embedded ZHP2P requires listening without whitelist, whitebind, proxy or connect overrides.");
+        const auto& magic = Params().MessageStart();
+        embeddedProxyPort = ZHProxyStart(gArgs.GetArg("-embeddedp2pconfig", "").c_str(),
+                                        GetListenPort(), HexStr(magic, magic + 4).c_str());
+        if (embeddedProxyPort <= 0)
+            return InitError(strprintf("Embedded ZHP2P initialization failed (code %d).", embeddedProxyPort));
+        connOptions.m_added_nodes.push_back(strprintf("127.0.0.1:%d", embeddedProxyPort));
+        LogPrintf("Experimental embedded ZHP2P bridge listening on 127.0.0.1:%d\n", embeddedProxyPort);
+#endif
     }
     if (!g_connman->Start(scheduler, connOptions)) {
         return false;

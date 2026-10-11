@@ -166,6 +166,11 @@ BITCOIN_QT_H = \
   qt/bantablemodel.h \
   qt/bitcoinaddressvalidator.h \
   qt/bitcoinamountfield.h \
+  qt/okdefipage.h \
+  qt/okdefiprofile.h \
+  qt/nodewatchdog.h \
+  qt/nodewatchdogstate.h \
+  qt/nodeerrorreporter.h \
   qt/bitcoin.h \
   qt/bitcoingui.h \
   qt/bitcoinunits.h \
@@ -325,6 +330,9 @@ RES_ICONS = \
 
 BITCOIN_QT_BASE_CPP = \
   qt/bantablemodel.cpp \
+  qt/okdefipage.cpp \
+  qt/nodewatchdog.cpp \
+  qt/nodeerrorreporter.cpp \
   qt/bitcoin.cpp \
   qt/bitcoinaddressvalidator.cpp \
   qt/bitcoinamountfield.cpp \
@@ -545,6 +553,9 @@ qt_zerohour_qt_LDADD += $(SSL_LIBS)
 endif
 endif
 qt_zerohour_qt_LDADD += $(CRYPTO_LIBS)
+if TARGET_WINDOWS
+qt_zerohour_qt_LDADD += -lwinhttp
+endif
 qt_zerohour_qt_LDFLAGS = $(RELDFLAGS) $(AM_LDFLAGS) $(QT_LDFLAGS) $(LIBTOOL_APP_LDFLAGS)
 qt_zerohour_qt_LIBTOOLFLAGS = $(AM_LIBTOOLFLAGS) --tag CXX
 

@@ -79,6 +79,7 @@ public Q_SLOTS:
     void gotoSendToContractPage();
     /** Switch to call contract page */
     void gotoCallContractPage();
+    void gotoDefiPage();
     /** Switch to Send Token page */
     void gotoSendTokenPage();
     /** Switch to Receive Token page */

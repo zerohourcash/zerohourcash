@@ -308,3 +308,10 @@ QString CallContract::toDataHex(int func, QString& errorMessage)
     }
     return "";
 }
+
+void CallContract::setContractProfile(const QString& address, const QString& abi)
+{
+    setContractAddress(address);
+    ui->textEditInterface->setPlainText(abi);
+    on_newContractABI();
+}

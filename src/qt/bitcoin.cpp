@@ -7,9 +7,13 @@
 #endif
 
 #include <qt/bitcoin.h>
+#include <qt/nodeerrorreporter.h>
+#include <qt/nodewatchdog.h>
+#include <QStandardPaths>
 #include <qt/bitcoingui.h>
 
 #include <chainparams.h>
+#include <clientversion.h>
 #include <qt/clientmodel.h>
 #include <fs.h>
 #include <qt/guiconstants.h>
@@ -433,6 +437,10 @@ void BitcoinApplication::shutdownResult()
 
 void BitcoinApplication::handleRunawayException(const QString &message)
 {
+    NodeErrorReporter report(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation) + "/node-diagnostics",
+        QString::fromStdString(FormatFullVersion()), false);
+    report.record("exception", "exception");
+
     QMessageBox::critical(nullptr, "Runaway exception", BitcoinGUI::tr("A fatal error occurred. ZHCASH can no longer continue safely and will quit.") + QString("\n\n") + message);
     ::exit(EXIT_FAILURE);
 }
@@ -503,6 +511,7 @@ static void SetupUIArgs()
     gArgs.AddArg("-min", "Start minimized", false, OptionsCategory::GUI);
     gArgs.AddArg("-resetguisettings", "Reset all settings changed in the GUI", false, OptionsCategory::GUI);
     gArgs.AddArg("-rootcertificates=<file>", "Set SSL root certificates for payment request (default: -system-)", false, OptionsCategory::GUI);
+    gArgs.AddArg("-errorreports", "Send sanitized node error reports (default: 1)", false, OptionsCategory::GUI);
     gArgs.AddArg("-splash", strprintf("Show splash screen on startup (default: %u)", DEFAULT_SPLASHSCREEN), false, OptionsCategory::GUI);
     gArgs.AddArg("-uiplatform", strprintf("Select platform to customize UI for (one of windows, macosx, other; default: %s)", BitcoinGUI::DEFAULT_UIPLATFORM), true, OptionsCategory::GUI);
 }
@@ -514,6 +523,8 @@ int GuiMain(int argc, char* argv[])
     util::WinCmdLineArgs winArgs;
     std::tie(argc, argv) = winArgs.get();
 #endif
+    if (argc > 1 && std::string(argv[1]) == "--zhc-diagnostic-dump") return RunNodeDiagnosticDump(argc, argv);
+    if (argc > 1 && std::string(argv[1]) == "--zhc-diagnostic-watchdog") return RunNodeWatchdog(argc, argv);
     SetupEnvironment();
 
     std::unique_ptr<interfaces::Node> node = interfaces::MakeNode();
@@ -662,6 +673,14 @@ int GuiMain(int argc, char* argv[])
     if (gArgs.GetBoolArg("-splash", DEFAULT_SPLASHSCREEN) && !gArgs.GetBoolArg("-min", false))
         app.createSplashScreen(networkStyle.data());
 
+    NodeWatchdog watchdog(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation) + "/node-diagnostics",
+        QString::fromStdString(FormatFullVersion()), gArgs.GetBoolArg("-errorreports", true));
+    NodeErrorReporter errorReporter(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation) + "/node-diagnostics",
+        QString::fromStdString(FormatFullVersion()), gArgs.GetBoolArg("-errorreports", true));
+    auto errorReportHandler = node->handleMessageBox([&errorReporter](const std::string& message, const std::string&, unsigned int style) {
+        if (style & CClientUIInterface::ICON_ERROR) errorReporter.record(QString::fromStdString(message), "core_error");
+        return false;
+    });
     int rv = EXIT_SUCCESS;
     try
     {
@@ -685,12 +704,15 @@ int GuiMain(int argc, char* argv[])
             rv = EXIT_FAILURE;
         }
     } catch (const std::exception& e) {
+        errorReporter.record("exception", "exception");
         PrintExceptionContinue(&e, "Runaway exception");
         app.handleRunawayException(QString::fromStdString(node->getWarnings("gui")));
     } catch (...) {
+        errorReporter.record("exception", "exception");
         PrintExceptionContinue(nullptr, "Runaway exception");
         app.handleRunawayException(QString::fromStdString(node->getWarnings("gui")));
     }
+    watchdog.finish();
     app.restoreWallet();
     return rv;
 }

@@ -423,3 +423,10 @@ bool SendToContract::isFunctionPayable()
     FunctionABI function = m_contractABI->functions[func];
     return function.payable || function.stateMutability == "payable";
 }
+
+void SendToContract::setContractProfile(const QString& address, const QString& abi)
+{
+    setContractAddress(address);
+    ui->textEditInterface->setPlainText(abi);
+    on_newContractABI();
+}

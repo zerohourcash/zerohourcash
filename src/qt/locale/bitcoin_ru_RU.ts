@@ -5538,4 +5538,18 @@ Note:  Since the fee is calculated on a per-byte basis, a fee of "100 satoshis p
         <translation>Снятая или добавленная к балансу сумма.</translation>
     </message>
 </context>
+<context>
+<name>OkDefiPage</name>
+<message><source>OK DeFi</source><translation>DeFi OK</translation></message>
+<message><source>OK DeFi is available on mainnet only.</source><translation>DeFi OK доступен только в основной сети.</translation></message>
+<message><source>Register</source><translation>Регистрация</translation></message>
+<message><source>Mint</source><translation>Выпуск OK</translation></message>
+<message><source>Burn</source><translation>Обмен OK на ZHC</translation></message>
+<message><source>Donate</source><translation>Взнос ZHC</translation></message>
+<message><source>Pool and statistics</source><translation>Пул и статистика</translation></message>
+<message><source>Referral structure</source><translation>Реферальная структура</translation></message>
+<message><source>OK balance</source><translation>Баланс OK</translation></message>
+<message><source>Account</source><translation>Участник</translation></message>
+<message><source>Amounts in uint256 fields are base units: 100000000 units = 1 OK. Mint, registration and donation amounts are entered in ZHC. Sponsored Burn is not available here yet.</source><translation>В полях uint256 вводятся минимальные единицы: 100000000 единиц = 1 OK. Суммы выпуска, регистрации и взноса вводятся в ZHC. Обмен OK с оплатой газа спонсором пока недоступен.</translation></message>
+</context>
 </TS>

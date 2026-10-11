@@ -11,6 +11,10 @@ $(package)_build_subdir=qtbase
 $(package)_qt_libs=corelib network widgets gui plugins testlib
 $(package)_patches=fix_qt_pkgconfig.patch mac-qmake.conf fix_configure_mac.patch fix_no_printer.patch fix_rcc_determinism.patch fix_riscv64_arch.patch xkb-default.patch fix-gcc13-limits-include.patch fix-mingw-touchinput-redefinition.patch fix-libpng-modern-macos-fp-header.patch
 
+ifeq ($(host_os),mingw32)
+$(package)_patches += qt-5.9-openssl11.patch
+endif
+
 $(package)_qttranslations_file_name=qttranslations-$($(package)_suffix)
 $(package)_qttranslations_sha256_hash=b36da7d93c3ab6fca56b32053bb73bc619c8b192bb89b74e3bcde2705f1c2a14
 
@@ -62,7 +66,12 @@ $(package)_config_opts += -no-xinput2
 $(package)_config_opts += -nomake examples
 $(package)_config_opts += -nomake tests
 $(package)_config_opts += -opensource
+ifeq ($(host_os),mingw32)
+$(package)_config_opts += -openssl-linked
+$(package)_config_env += OPENSSL_LIBS="-L$(host_prefix)/lib -lssl -lcrypto -lcrypt32 -lws2_32"
+else
 $(package)_config_opts += -no-openssl
+endif
 $(package)_config_opts += -optimized-qmake
 $(package)_config_opts += -pch
 $(package)_config_opts += -pkg-config
@@ -170,6 +179,7 @@ define $(package)_preprocess_cmds
   patch -p1 -i $($(package)_patch_dir)/fix-gcc13-limits-include.patch &&\
   patch -p1 -i $($(package)_patch_dir)/fix-mingw-touchinput-redefinition.patch &&\
   patch -p1 -i $($(package)_patch_dir)/fix-libpng-modern-macos-fp-header.patch &&\
+  $(if $(filter mingw32,$(host_os)),patch -p1 -i $($(package)_patch_dir)/qt-5.9-openssl11.patch,true) &&\
   echo "!host_build: QMAKE_CFLAGS     += $($(package)_cflags) $($(package)_cppflags)" >> qtbase/mkspecs/common/gcc-base.conf && \
   echo "!host_build: QMAKE_CXXFLAGS   += $($(package)_cxxflags) $($(package)_cppflags)" >> qtbase/mkspecs/common/gcc-base.conf && \
   echo "!host_build: QMAKE_LFLAGS     += $($(package)_ldflags)" >> qtbase/mkspecs/common/gcc-base.conf && \

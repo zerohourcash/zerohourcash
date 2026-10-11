@@ -321,3 +321,5 @@ void WalletFrame::updateTabBar(WalletView *walletView, int index)
         gui->setTabBarInfo(0);
     }
 }
+
+void WalletFrame::gotoDefiPage() { for(auto view:mapWalletViews) view->gotoDefiPage(); }
